@@ -3,6 +3,7 @@ import { getGameDocPath, getPlayersCollectionPath, getPlayerDocPath } from "../h
 import { updateDoc, getDocs, writeBatch } from "firebase/firestore";
 import { calculateScoreUpdates } from "../helpers/scoringUtils";
 import { achievementBus } from "../services/achievements";
+import { trackGameCompleted } from "../helpers/analytics";
 
 export default function HostGameScreen({ db, gameCode, lobbyState, players, currentQuestion, userId }) {
   const [revealed, setRevealed] = useState(lobbyState?.answerRevealed || false);
@@ -155,6 +156,13 @@ export default function HostGameScreen({ db, gameCode, lobbyState, players, curr
       await updateDoc(gameDocRef, {
         status: "RESULTS",
         lastHostActivity: Date.now(),
+      });
+
+      trackGameCompleted({
+        gameCode,
+        hostId: lobbyState?.analyticsHostId,
+        playerCount: players.filter((player) => !player.isHost).length,
+        questionCount: lobbyState?.questions?.length || 0,
       });
 
       const playersForEvent = players.map((player) => ({

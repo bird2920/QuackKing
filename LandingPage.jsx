@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import QuackKingLogo from "./src/components/QuackKingLogo.jsx";
 import HackerNewsModal from "./src/components/HackerNewsModal.jsx";
 import { useHackerNewsNotice } from "./src/hooks/useHackerNewsNotice.js";
+import { trackStartPlaying } from "./src/helpers/analytics.js";
 
 const TAGLINES = [
     "Are your friends as smart as they think they are?",
@@ -24,6 +25,11 @@ const LandingPage = () => {
         []
     );
     const { shouldShow, dismiss } = useHackerNewsNotice({ canShow: true });
+
+    const handleStartPlaying = () => {
+        trackStartPlaying();
+        navigate('/game');
+    };
 
     return (
         <div className="relative min-h-screen bg-gradient-to-br from-slate-950 via-slate-900 to-indigo-950 text-white overflow-hidden">
@@ -99,7 +105,7 @@ const LandingPage = () => {
                     {/* CTA Button */}
                     <div className="flex flex-col items-center gap-2">
                         <button
-                            onClick={() => navigate('/game')}
+                            onClick={handleStartPlaying}
                             className="bg-gradient-to-r from-yellow-300 via-amber-200 to-orange-400 hover:from-yellow-200 hover:to-orange-300 text-slate-950 font-black text-2xl sm:text-3xl px-12 py-5 rounded-2xl shadow-2xl transform hover:scale-105 transition-all duration-200 border-2 border-yellow-200"
                         >
                             Start Playing Now

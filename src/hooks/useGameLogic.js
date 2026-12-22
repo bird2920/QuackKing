@@ -9,6 +9,11 @@ import {
 } from "../helpers/firebasePaths";
 import { generateGameCode } from "../helpers/codeUtils";
 import { achievementBus } from "../services/achievements";
+import {
+    getAnonymousHostId,
+    trackGameCreated,
+    trackPlayerJoined,
+} from "../helpers/analytics";
 
 const SESSION_STORAGE_KEY = "trivia:lastSession";
 const EMPTY_GAME_TTL_MS = 24 * 60 * 60 * 1000;
@@ -173,6 +178,7 @@ export function useGameLogic(
         clearPersistedSession();
         const newCode = generateGameCode();
         const gameDocRef = getGameDocPath(db, newCode);
+        const analyticsHostId = getAnonymousHostId();
 
         try {
             let initialTimerSettings = { revealTime: 30, nextQuestionTime: 3 };
@@ -202,6 +208,7 @@ export function useGameLogic(
             await setDoc(gameDocRef, {
                 gameCode: newCode,
                 hostUserId: userId,
+                analyticsHostId,
                 hostName: screenName.trim(),
                 status: "LOBBY",
                 questions: [],
@@ -221,6 +228,7 @@ export function useGameLogic(
                 type: "GAME_CREATED",
                 data: { userId, gameId: newCode },
             });
+            trackGameCreated({ gameCode: newCode, hostId: analyticsHostId });
 
             persistSession({
                 role: "host",
@@ -283,6 +291,10 @@ export function useGameLogic(
                 achievementBus.emit({
                     type: "GAME_JOINED",
                     data: { userId, gameId: normalized },
+                });
+                trackPlayerJoined({
+                    gameCode: normalized,
+                    hostId: game.analyticsHostId,
                 });
 
                 persistSession({
